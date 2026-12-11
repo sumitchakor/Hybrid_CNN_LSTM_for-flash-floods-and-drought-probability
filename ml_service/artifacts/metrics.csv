@@ -1,0 +1,13 @@
+model,lead,mse,msess_all,msess_coastal
+cnn_lstm,1,0.9939,0.1847,0.1178
+persistence,1,1.0933,0.1032,-0.0212
+oni_ridge,1,0.9234,0.2425,0.1624
+climatology,1,1.2191,0.0000,0.0000
+cnn_lstm,2,1.3649,-0.0938,-0.1838
+persistence,2,1.8349,-0.4704,-0.5633
+oni_ridge,2,1.2825,-0.0277,-0.0847
+climatology,2,1.2479,0.0000,0.0000
+cnn_lstm,3,1.4321,-0.1226,-0.2119
+persistence,3,2.4189,-0.8962,-0.8558
+oni_ridge,3,1.3935,-0.0924,-0.0709
+climatology,3,1.2756,0.0000,0.0000

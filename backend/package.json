@@ -1,0 +1,26 @@
+{
+  "name": "in-coast-gis-backend",
+  "version": "1.0.0",
+  "description": "Backend API service for Coastal India Climate Risk Observatory",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node tests/health.test.js && node tests/auth.test.js && node tests/chat.test.js && node tests/integration.test.js && node tests/pages.test.js && node tests/db.test.js && node tests/models.test.js && node tests/mongo_auth.test.js && node tests/mongo_session.test.js && node tests/prediction_api.test.js && node tests/ml_integration.test.js"
+  },
+  "keywords": [
+    "climate-risk",
+    "coastal-india",
+    "gis",
+    "express",
+    "node"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.3",
+    "express": "^5.2.1",
+    "mongodb": "^7.6.0"
+  }
+}

@@ -1,0 +1,209 @@
+/**
+ * IN-COAST GIS - Coastal India Climate Risk Observatory
+ * Authentication Module (Demo / Academic Decision-Support Prototype)
+ *
+ * Provides cryptographic password verification (PBKDF2-SHA512),
+ * secure random session tokens, in-memory session management,
+ * and cookie / bearer token authentication helpers.
+ *
+ * NOTE: This is clearly marked as DEMO authentication for an academic
+ * prototype and should not be used as enterprise/production security
+ * without integration with an institutional OAuth2/OIDC/SAML provider.
+ */
+
+const crypto = require('crypto');
+
+// Secure password hashing with PBKDF2
+function hashPassword(password, salt) {
+  return crypto.pbkdf2Sync(password, salt, 100000, 64, 'sha512').toString('hex');
+}
+
+// Pre-configured salts and hashed demo credentials (NO plaintext passwords stored)
+const DEMO_USERS = [
+  {
+    username: 'admin',
+    displayName: 'Dr. V. Raman',
+    role: 'Lead Oceanographer & Observatory Admin',
+    email: 'admin@in-coast.gov.in',
+    salt: 'in_coast_salt_admin_2026_demo',
+    // Hash for 'admin123' with the salt above
+    passwordHash: hashPassword('admin123', 'in_coast_salt_admin_2026_demo')
+  },
+  {
+    username: 'analyst',
+    displayName: 'A. Sen',
+    role: 'Coastal Risk GIS Analyst',
+    email: 'analyst@in-coast.gov.in',
+    salt: 'in_coast_salt_analyst_2026_demo',
+    // Hash for 'analyst123' with the salt above
+    passwordHash: hashPassword('analyst123', 'in_coast_salt_analyst_2026_demo')
+  }
+];
+
+// Active sessions map: token -> { user, expiresAt, createdAt }
+const sessions = new Map();
+
+// Periodic cleanup of expired sessions (every 10 minutes)
+setInterval(() => {
+  const now = Date.now();
+  for (const [token, session] of sessions.entries()) {
+    if (session.expiresAt <= now) {
+      sessions.delete(token);
+    }
+  }
+}, 10 * 60 * 1000).unref();
+
+/**
+ * Verifies credentials against the demo user store using timing-safe comparison.
+ * @param {string} username - Submitted email or username
+ * @param {string} password - Submitted plaintext password to verify
+ * @returns {object|null} - User object without secrets if valid, else null
+ */
+function authenticateUser(username, password) {
+  if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
+    return null;
+  }
+
+  const normalizedUser = username.trim().toLowerCase();
+
+  // Find user by username or email
+  const user = DEMO_USERS.find(u => 
+    u.username.toLowerCase() === normalizedUser || 
+    u.email.toLowerCase() === normalizedUser
+  );
+
+  if (!user) {
+    return null;
+  }
+
+  // Hash submitted password with the user's specific salt
+  const inputHash = hashPassword(password, user.salt);
+
+  // Timing-safe buffer comparison to prevent timing attacks
+  const hashBuffer = Buffer.from(user.passwordHash, 'hex');
+  const inputBuffer = Buffer.from(inputHash, 'hex');
+
+  if (hashBuffer.length !== inputBuffer.length) {
+    return null;
+  }
+
+  if (crypto.timingSafeEqual(hashBuffer, inputBuffer)) {
+    return {
+      username: user.username,
+      displayName: user.displayName,
+      role: user.role,
+      email: user.email,
+      isDemoAccount: true
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Creates a cryptographically random session token.
+ * @param {object} user - Authenticated user details
+ * @param {boolean} rememberMe - If true, persists for 7 days; otherwise 24 hours
+ * @returns {object} - { token, expiresAt, maxAgeSeconds }
+ */
+function createSession(user, rememberMe = false) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const ttlMs = rememberMe ? 7 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+  const maxAgeSeconds = Math.floor(ttlMs / 1000);
+  const expiresAt = Date.now() + ttlMs;
+
+  sessions.set(token, {
+    user,
+    expiresAt,
+    createdAt: Date.now()
+  });
+
+  return {
+    token,
+    user,
+    expiresAt,
+    maxAgeSeconds
+  };
+}
+
+/**
+ * Validates a session token.
+ * @param {string} token
+ * @returns {object|null} - User object if valid session, else null
+ */
+function verifySession(token) {
+  if (!token || typeof token !== 'string') return null;
+
+  const session = sessions.get(token);
+  if (!session) return null;
+
+  if (session.expiresAt <= Date.now()) {
+    sessions.delete(token);
+    return null;
+  }
+
+  return session.user;
+}
+
+/**
+ * Revokes a session token.
+ * @param {string} token
+ * @returns {boolean}
+ */
+function revokeSession(token) {
+  if (!token) return false;
+  return sessions.delete(token);
+}
+
+/**
+ * Parses HTTP cookies from request header.
+ * @param {object} req - Express request
+ * @returns {object} - Key-value map of cookies
+ */
+function parseCookies(req) {
+  const list = {};
+  const rc = req.headers && req.headers.cookie;
+  if (rc) {
+    rc.split(';').forEach(cookie => {
+      const parts = cookie.split('=');
+      const key = parts.shift().trim();
+      const val = parts.join('=').trim();
+      if (key) {
+        try {
+          list[key] = decodeURIComponent(val);
+        } catch (e) {
+          list[key] = val;
+        }
+      }
+    });
+  }
+  return list;
+}
+
+/**
+ * Extracts authentication token from Bearer header or auth_token cookie.
+ * @param {object} req - Express request
+ * @returns {string|null}
+ */
+function getAuthToken(req) {
+  // Check Authorization: Bearer <token>
+  const authHeader = req.headers && req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.substring(7).trim();
+  }
+
+  // Check auth_token cookie
+  const cookies = parseCookies(req);
+  return cookies.auth_token || null;
+}
+
+module.exports = {
+  hashPassword,
+  authenticateUser,
+  createSession,
+  verifySession,
+  revokeSession,
+  parseCookies,
+  getAuthToken,
+  DEMO_USERS
+};

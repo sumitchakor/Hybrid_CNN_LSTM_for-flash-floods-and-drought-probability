@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Environment Variables & Secrets
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Python ML service
+ml_service/.venv/
+ml_service/data/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editor
+.vscode/

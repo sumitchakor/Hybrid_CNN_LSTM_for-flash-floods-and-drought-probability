@@ -1,0 +1,159 @@
+{
+  "model_version": "cnn-lstm-spi3-v1",
+  "training_mode": "real",
+  "is_demo": false,
+  "note": "Trained on CHIRPS v3 monthly rainfall and NOAA CPC ONI.",
+  "trained_at": "2026-12-11T19:19:23+00:00",
+  "data_start": "2001-01",
+  "data_end": "2026-10",
+  "train_period_end": "2020-10",
+  "test_origins": [
+    "2023-08",
+    "2026-07"
+  ],
+  "oni_source": "NOAA CPC ONI",
+  "states": [
+    "Andaman & Nicobar",
+    "Andhra Pradesh",
+    "Arunachal Pradesh",
+    "Assam",
+    "Bihar",
+    "Chandigarh",
+    "Chhattisgarh",
+    "Dadra and Nagar Haveli and Daman and Diu",
+    "Delhi",
+    "Goa",
+    "Gujarat",
+    "Haryana",
+    "Himachal Pradesh",
+    "Jammu & Kashmir",
+    "Jharkhand",
+    "Karnataka",
+    "Kerala",
+    "Ladakh",
+    "Lakshadweep",
+    "Madhya Pradesh",
+    "Maharashtra",
+    "Manipur",
+    "Meghalaya",
+    "Mizoram",
+    "Nagaland",
+    "Odisha",
+    "Puducherry",
+    "Punjab",
+    "Rajasthan",
+    "Sikkim",
+    "Tamil Nadu",
+    "Telangana",
+    "Tripura",
+    "Uttar Pradesh",
+    "Uttarakhand",
+    "West Bengal"
+  ],
+  "leads": [
+    1,
+    2,
+    3
+  ],
+  "hist_months": 6,
+  "grid": {
+    "res_deg": 0.25,
+    "lat": [
+      6.0,
+      36.0
+    ],
+    "lon": [
+      68.0,
+      98.0
+    ]
+  },
+  "epochs_run": 34,
+  "best_val_loss": 1.7412660121917725,
+  "metrics": [
+    {
+      "model": "cnn_lstm",
+      "lead": 1,
+      "mse": 0.9939179420471191,
+      "msess_all": 0.18471193313598633,
+      "msess_coastal": 0.11778604984283447
+    },
+    {
+      "model": "persistence",
+      "lead": 1,
+      "mse": 1.0933114324055846,
+      "msess_all": 0.10318176273740809,
+      "msess_coastal": -0.02120334726071116
+    },
+    {
+      "model": "oni_ridge",
+      "lead": 1,
+      "mse": 0.9234376918263184,
+      "msess_all": 0.24252528743493884,
+      "msess_coastal": 0.1623662695398791
+    },
+    {
+      "model": "climatology",
+      "lead": 1,
+      "mse": 1.2191003561019897,
+      "msess_all": 0.0,
+      "msess_coastal": 0.0
+    },
+    {
+      "model": "cnn_lstm",
+      "lead": 2,
+      "mse": 1.3648836612701416,
+      "msess_all": -0.09377872943878174,
+      "msess_coastal": -0.18381893634796143
+    },
+    {
+      "model": "persistence",
+      "lead": 2,
+      "mse": 1.8349060255704803,
+      "msess_all": -0.4704412874462087,
+      "msess_coastal": -0.5633177306232131
+    },
+    {
+      "model": "oni_ridge",
+      "lead": 2,
+      "mse": 1.2824845394529556,
+      "msess_all": -0.027746484584545872,
+      "msess_coastal": -0.08466979386491569
+    },
+    {
+      "model": "climatology",
+      "lead": 2,
+      "mse": 1.2478607892990112,
+      "msess_all": 0.0,
+      "msess_coastal": 0.0
+    },
+    {
+      "model": "cnn_lstm",
+      "lead": 3,
+      "mse": 1.4320902824401855,
+      "msess_all": -0.12264573574066162,
+      "msess_coastal": -0.21185553073883057
+    },
+    {
+      "model": "persistence",
+      "lead": 3,
+      "mse": 2.4188721685429115,
+      "msess_all": -0.8962047556499961,
+      "msess_coastal": -0.8557944832805162
+    },
+    {
+      "model": "oni_ridge",
+      "lead": 3,
+      "mse": 1.3934540210382806,
+      "msess_all": -0.09235790788566556,
+      "msess_coastal": -0.07086128405686698
+    },
+    {
+      "model": "climatology",
+      "lead": 3,
+      "mse": 1.2756386995315552,
+      "msess_all": 0.0,
+      "msess_coastal": 0.0
+    }
+  ],
+  "train_seconds": 568.9
+}

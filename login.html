@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Sign In | Coastal India Climate Risk Observatory</title>
+
+  <!-- Material Symbols & Typography -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @layer base {
+      html, body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Inter', sans-serif;
+        background-color: #f8f9ff;
+        color: #0b1c30;
+      }
+    }
+
+    /* Subtle GIS Background Graticule */
+    .gis-grid-bg {
+      background-image: 
+        linear-gradient(to right, rgba(0, 40, 142, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 40, 142, 0.04) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    @keyframes pulse-radar {
+      0% { transform: scale(0.9); opacity: 0.9; }
+      50% { transform: scale(1.35); opacity: 0.2; }
+      100% { transform: scale(0.9); opacity: 0.9; }
+    }
+    .radar-pulse {
+      animation: pulse-radar 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+
+  <script id="tailwind-config">
+    window.tailwind = window.tailwind || {};
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#00288e",
+            "primary-container": "#1e40af",
+            "on-primary": "#ffffff",
+            "primary-fixed": "#dde1ff",
+            "on-primary-fixed": "#001453",
+            "primary-fixed-dim": "#b8c4ff",
+            "on-primary-fixed-variant": "#173bab",
+            "secondary": "#ea580c",
+            "secondary-container": "#f97316",
+            "on-secondary": "#ffffff",
+            "secondary-fixed": "#ffedd5",
+            "on-secondary-fixed": "#7c2d12",
+            "secondary-fixed-dim": "#fed7aa",
+            "tertiary": "#003c36",
+            "tertiary-container": "#00554e",
+            "on-tertiary": "#ffffff",
+            "background": "#f8f9ff",
+            "surface": "#f8f9ff",
+            "on-surface": "#0b1c30",
+            "on-surface-variant": "#444653",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#eff4ff",
+            "surface-container": "#e5eeff",
+            "surface-container-high": "#dce9ff",
+            "surface-container-highest": "#d3e4fe",
+            "outline": "#757684",
+            "outline-variant": "#c4c5d5",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6",
+            "on-error": "#ffffff",
+            "on-error-container": "#93000a"
+          },
+          fontFamily: {
+            inter: ["Inter", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+</head>
+
+<body class="min-h-screen bg-background text-on-surface antialiased flex flex-col justify-between">
+  <!-- TOP STATUS STRIP (Institutional Header) -->
+  <header class="w-full bg-surface-container-lowest/80 backdrop-blur-md border-b border-slate-200/80 px-6 py-3.5 flex items-center justify-between z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-on-primary shadow-xs">
+        <span class="material-symbols-outlined text-[18px]">satellite_alt</span>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-primary tracking-wide text-sm">IN-COAST GIS</span>
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-surface-container text-on-primary-fixed-variant tracking-wider uppercase">DECISION SUPPORT</span>
+        </div>
+        <p class="text-[11px] text-on-surface-variant hidden sm:block">Ministry of Earth Sciences & Integrated Coastal Zone Management</p>
+      </div>
+    </div>
+
+    <!-- Right Telemetry Status -->
+    <div class="flex items-center gap-3">
+      <div class="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-full bg-surface-container-low border border-slate-200/80 text-[11px] font-mono text-on-surface-variant">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>IMD Grid v4.2 • Latency: 38ms</span>
+      </div>
+      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200/80 text-[11px] font-semibold text-orange-950">
+        <span class="w-2 h-2 rounded-full bg-orange-600"></span>
+        <span>v2.4-Hybrid</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN LOGIN WORKSPACE (TWO-COLUMN ON DESKTOP, SINGLE ON MOBILE) -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex items-center justify-center">
+    <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+      
+      <!-- ============================================== -->
+      <!-- LEFT BRANDING / SCIENTIFIC PANEL (DESKTOP)     -->
+      <!-- ============================================== -->
+      <div class="lg:col-span-6 flex flex-col justify-center space-y-6">
+        
+        <!-- Institutional Tag -->
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-fixed/60 border border-primary-fixed-dim text-on-primary-fixed-variant text-xs font-semibold w-fit">
+          <span class="material-symbols-outlined text-[16px] text-primary">public</span>
+          <span>National Maritime Spatial Analytics</span>
+        </div>
+
+        <!-- Project Title & Description -->
+        <div class="space-y-3">
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-on-surface tracking-tight leading-tight">
+            Coastal India Climate Risk Observatory
+          </h2>
+          <p class="text-base text-on-surface-variant leading-relaxed">
+            High-resolution hydrological intelligence synthesizing multi-sensor earth observations (IMD, ERA5-Land, SMAP, CHIRPS) with deep learning CNN-LSTM networks for predictive flash flood and drought monitoring along India's 7,516 km shoreline.
+          </p>
+        </div>
+
+        <!-- GIS Coastal Vector & Telemetry Panel (Restrained Scientific Visual) -->
+        <div class="relative bg-surface-container-lowest rounded-xl border border-slate-200/80 p-5 shadow-xs overflow-hidden gis-grid-bg">
+          <!-- Subtle Maritime Coordinate Header -->
+          <div class="flex items-center justify-between text-[11px] font-mono text-outline pb-3 border-b border-slate-100">
+            <span>GRID: 68°07'E – 97°25'E / 08°04'N – 37°06'N</span>
+            <span class="text-primary font-medium">9 MARITIME BASINS</span>
+          </div>
+
+          <!-- Schematic Peninsular Coastline & Monitoring Nodes -->
+          <div class="py-4 flex items-center justify-center">
+            <svg viewBox="0 0 380 180" class="w-full max-w-sm h-auto" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <!-- Subtle Coastal Maritime Shelf Gradient -->
+                <linearGradient id="shelfGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#00288e" stop-opacity="0.12"/>
+                  <stop offset="100%" stop-color="#ea580c" stop-opacity="0.08"/>
+                </linearGradient>
+                <pattern id="dotPattern" width="16" height="16" patternUnits="userSpaceOnUse">
+                  <circle cx="2" cy="2" r="1" fill="#c4c5d5" opacity="0.6"/>
+                </pattern>
+              </defs>
+
+              <rect width="380" height="180" fill="url(#dotPattern)" rx="8" />
+
+              <!-- Latitude / Longitude Guide lines -->
+              <line x1="20" y1="50" x2="360" y2="50" stroke="#c4c5d5" stroke-dasharray="3,3" stroke-width="0.7"/>
+              <line x1="20" y1="100" x2="360" y2="100" stroke="#c4c5d5" stroke-dasharray="3,3" stroke-width="0.7"/>
+              <line x1="20" y1="150" x2="360" y2="150" stroke="#c4c5d5" stroke-dasharray="3,3" stroke-width="0.7"/>
+              <text x="24" y="46" font-size="9" fill="#757684" font-family="JetBrains Mono">20°N</text>
+              <text x="24" y="96" font-size="9" fill="#757684" font-family="JetBrains Mono">14°N</text>
+              <text x="24" y="146" font-size="9" fill="#757684" font-family="JetBrains Mono">08°N (Kanyakumari)</text>
+
+              <!-- Peninsular India Coastal Shelf Contour (Restrained GIS Geometry) -->
+              <path d="M 90,20 L 120,45 L 140,75 L 165,115 L 180,155 L 195,150 L 220,110 L 250,70 L 285,45 L 310,25" 
+                    fill="none" stroke="#b8c4ff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+              
+              <!-- Core Coastline Vector -->
+              <path d="M 90,20 L 120,45 L 140,75 L 165,115 L 180,155 L 195,150 L 220,110 L 250,70 L 285,45 L 310,25" 
+                    fill="none" stroke="#00288e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+              <!-- Maritime 50km Buffer Fill -->
+              <polygon points="90,20 120,45 140,75 165,115 180,155 195,150 220,110 250,70 285,45 310,25 310,170 90,170" 
+                       fill="url(#shelfGrad)"/>
+
+              <!-- Sea Basin Labels -->
+              <text x="50" y="105" font-size="10" fill="#00288e" font-weight="600" opacity="0.75" font-family="Inter">ARABIAN SEA</text>
+              <text x="250" y="105" font-size="10" fill="#00288e" font-weight="600" opacity="0.75" font-family="Inter">BAY OF BENGAL</text>
+
+              <!-- Observatory Nodes (Mumbai, Kochi, Chennai, Kolkata) -->
+              <!-- Mumbai Node -->
+              <circle cx="120" cy="45" r="4.5" fill="#00288e"/>
+              <circle cx="120" cy="45" r="11" fill="none" stroke="#00288e" stroke-width="1.2" opacity="0.6" class="radar-pulse"/>
+              <text x="82" y="42" font-size="9" fill="#0b1c30" font-weight="600" font-family="Inter">Mumbai</text>
+
+              <!-- Kochi Node -->
+              <circle cx="165" cy="115" r="4.5" fill="#ea580c"/>
+              <circle cx="165" cy="115" r="10" fill="none" stroke="#ea580c" stroke-width="1.2" opacity="0.6" class="radar-pulse"/>
+              <text x="125" y="125" font-size="9" fill="#0b1c30" font-weight="600" font-family="Inter">Kochi (84% Flood)</text>
+
+              <!-- Chennai Node -->
+              <circle cx="225" cy="115" r="4.5" fill="#00288e"/>
+              <text x="235" y="118" font-size="9" fill="#0b1c30" font-weight="600" font-family="Inter">Chennai</text>
+
+              <!-- Kolkata Node -->
+              <circle cx="285" cy="45" r="4.5" fill="#00288e"/>
+              <text x="270" y="38" font-size="9" fill="#0b1c30" font-weight="600" font-family="Inter">Kolkata</text>
+            </svg>
+          </div>
+
+          <!-- Bottom Telemetry Badges -->
+          <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-center">
+            <div class="p-2 rounded bg-surface-container-low">
+              <span class="block text-[10px] text-on-surface-variant uppercase font-medium">Resolution</span>
+              <span class="font-mono text-xs font-semibold text-primary">0.1° ERA5-Land</span>
+            </div>
+            <div class="p-2 rounded bg-surface-container-low">
+              <span class="block text-[10px] text-on-surface-variant uppercase font-medium">Inference Cycle</span>
+              <span class="font-mono text-xs font-semibold text-primary">24h Assimilated</span>
+            </div>
+            <div class="p-2 rounded bg-surface-container-low">
+              <span class="block text-[10px] text-on-surface-variant uppercase font-medium">Frontier</span>
+              <span class="font-mono text-xs font-semibold text-primary">7,516 km Coast</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pillar Tags -->
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-slate-200/80 text-xs font-medium text-on-surface shadow-2xs">
+            <span class="material-symbols-outlined text-[16px] text-primary">memory</span>
+            <span>CNN-LSTM Deep Learning</span>
+          </div>
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-slate-200/80 text-xs font-medium text-on-surface shadow-2xs">
+            <span class="material-symbols-outlined text-[16px] text-primary">layers</span>
+            <span>GIS Spatial Framework</span>
+          </div>
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-slate-200/80 text-xs font-medium text-on-surface shadow-2xs">
+            <span class="material-symbols-outlined text-[16px] text-secondary">water_drop</span>
+            <span>Climate Intelligence</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================== -->
+      <!-- RIGHT LOGIN CARD (CENTERED / FOCUSED)          -->
+      <!-- ============================================== -->
+      <div class="lg:col-span-6 flex justify-center">
+        <div class="w-full max-w-md bg-surface-container-lowest rounded-2xl border border-slate-200/80 shadow-[0_4px_24px_rgba(0,40,142,0.06)] p-6 sm:p-8">
+          
+          <!-- Brand Badge (Mobile only, on desktop left panel has it) -->
+          <div class="lg:hidden flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
+            <div class="w-7 h-7 rounded-md bg-primary flex items-center justify-center text-on-primary">
+              <span class="material-symbols-outlined text-[16px]">satellite_alt</span>
+            </div>
+            <div>
+              <span class="font-bold text-primary text-xs tracking-wide">IN-COAST GIS</span>
+              <span class="text-[10px] text-on-surface-variant ml-1.5 uppercase font-medium">DECISION SUPPORT</span>
+            </div>
+          </div>
+
+          <!-- Card Header -->
+          <div class="mb-6">
+            <h1 class="text-xl sm:text-2xl font-bold text-on-surface tracking-tight leading-snug">
+              Sign in to Coastal India Climate Risk Observatory
+            </h1>
+            <p class="text-sm text-on-surface-variant mt-1.5">
+              Access the climate risk decision-support workspace.
+            </p>
+          </div>
+
+          <!-- Academic Demo Notice Banner with Quick Fill Button -->
+          <div class="mb-5 p-3 rounded-xl bg-primary-fixed/40 border border-primary-fixed-dim/80 text-xs text-on-primary-fixed-variant space-y-2">
+            <div class="flex items-start gap-2">
+              <span class="material-symbols-outlined text-[18px] text-primary flex-shrink-0 mt-0.5">verified_user</span>
+              <div class="flex-1">
+                <div class="font-semibold text-primary">Academic Prototype Demo Access</div>
+                <div class="text-[11px] text-on-surface-variant mt-0.5">
+                  Pre-configured demo credentials: 
+                  <span class="font-mono font-medium text-primary">admin</span> / 
+                  <span class="font-mono font-medium text-primary">admin123</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" id="btn-quick-fill" class="w-full py-1.5 px-3 rounded-lg bg-surface-container-lowest hover:bg-white text-primary border border-primary-fixed-dim font-medium text-[11px] transition-colors flex items-center justify-center gap-1.5 shadow-2xs">
+              <span class="material-symbols-outlined text-[14px]">auto_fix_high</span>
+              <span>Fill Demo Credentials (admin / admin123)</span>
+            </button>
+          </div>
+
+          <!-- Inline Error Message Container (Hidden by default) -->
+          <div id="login-error-alert" class="hidden mb-5 p-3 rounded-lg bg-error-container/60 border border-error/30 text-xs text-on-error-container flex items-start gap-2 animate-fadeIn" role="alert">
+            <span class="material-symbols-outlined text-[18px] text-error flex-shrink-0 mt-0.5">error</span>
+            <div id="login-error-message" class="flex-1 leading-relaxed">
+              Invalid username or password. Please verify your credentials.
+            </div>
+          </div>
+
+          <!-- Inline Success Notice (Briefly shown before redirect) -->
+          <div id="login-success-alert" class="hidden mb-5 p-3 rounded-lg bg-emerald-50 border border-emerald-300 text-xs text-emerald-900 flex items-center gap-2 animate-fadeIn">
+            <span class="material-symbols-outlined text-[18px] text-emerald-600">check_circle</span>
+            <span class="font-medium">Authentication confirmed. Loading observatory workspace...</span>
+          </div>
+
+          <!-- LOGIN FORM -->
+          <form id="login-form" class="space-y-4" novalidate>
+            <!-- Username / Email Field -->
+            <div class="space-y-1.5">
+              <label for="input-username" class="block text-xs font-semibold text-on-surface">
+                Email / Username
+              </label>
+              <div class="relative rounded-lg shadow-2xs">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-outline">
+                  <span class="material-symbols-outlined text-[18px]">person</span>
+                </div>
+                <input 
+                  type="text" 
+                  id="input-username" 
+                  name="username" 
+                  required 
+                  autocomplete="username"
+                  placeholder="admin or user@in-coast.gov.in"
+                  class="block w-full pl-9 pr-3 py-2.5 text-sm bg-surface-container-low border border-slate-200 rounded-lg text-on-surface placeholder:text-outline-variant focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                />
+              </div>
+            </div>
+
+            <!-- Password Field with Show/Hide Toggle -->
+            <div class="space-y-1.5">
+              <label for="input-password" class="block text-xs font-semibold text-on-surface">
+                Password
+              </label>
+              <div class="relative rounded-lg shadow-2xs">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-outline">
+                  <span class="material-symbols-outlined text-[18px]">lock</span>
+                </div>
+                <input 
+                  type="password" 
+                  id="input-password" 
+                  name="password" 
+                  required 
+                  autocomplete="current-password"
+                  placeholder="••••••••"
+                  class="block w-full pl-9 pr-10 py-2.5 text-sm bg-surface-container-low border border-slate-200 rounded-lg text-on-surface placeholder:text-outline-variant focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all font-mono"
+                />
+                <button 
+                  type="button" 
+                  id="toggle-password" 
+                  aria-label="Show or hide password" 
+                  class="absolute inset-y-0 right-0 pr-3 flex items-center text-outline hover:text-on-surface transition-colors focus:outline-none"
+                >
+                  <span id="icon-toggle-password" class="material-symbols-outlined text-[18px]">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Controls: Remember Me & Forgot Password -->
+            <div class="flex items-center justify-between pt-1">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input 
+                  type="checkbox" 
+                  id="checkbox-remember" 
+                  name="remember"
+                  class="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary focus:ring-offset-0 transition-colors cursor-pointer"
+                />
+                <span class="text-xs text-on-surface-variant font-medium">Remember me</span>
+              </label>
+
+              <button 
+                type="button" 
+                id="btn-forgot-password" 
+                class="text-xs font-semibold text-primary hover:text-primary-container hover:underline transition-colors focus:outline-none"
+              >
+                Forgot password?
+              </button>
+            </div>
+
+            <!-- Sign In Submit Button -->
+            <div class="pt-2">
+              <button 
+                type="submit" 
+                id="btn-submit-login" 
+                class="w-full py-2.5 px-4 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-semibold text-sm shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <span id="spinner-login" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                <span id="label-submit-login">Sign In</span>
+                <span class="material-symbols-outlined text-[18px]" id="arrow-submit-login">arrow_forward</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- BELOW THE FORM: OBSERVATORY IDENTITY & METADATA -->
+          <div class="mt-8 pt-6 border-t border-slate-100 text-center space-y-1.5">
+            <div class="text-xs font-semibold text-on-surface tracking-tight">
+              Coastal India Climate Risk Observatory
+            </div>
+            <div class="flex items-center justify-center gap-2 text-[11px] text-on-surface-variant font-medium">
+              <span class="px-1.5 py-0.5 rounded bg-surface-container font-mono text-[10px]">v2.4-Hybrid</span>
+              <span>•</span>
+              <span class="text-outline">CNN-LSTM • GIS • Climate Intelligence</span>
+            </div>
+            <div class="pt-2 text-[10px] text-outline font-mono">
+              Operational Decision Support Platform • Port 3000
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- INSTITUTIONAL FOOTER -->
+  <footer class="w-full bg-surface-container-lowest/60 border-t border-slate-200/60 px-6 py-4 text-center text-xs text-on-surface-variant">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-[11px]">
+        <span class="font-bold text-primary">IN-COAST GIS</span>
+        <span>•</span>
+        <span>National Coastal Flood & Drought Early Warning Framework</span>
+      </div>
+      <div class="text-[11px] text-outline">
+        Integrated Coastal Zone Management • Academic Decision-Support Prototype
+      </div>
+    </div>
+  </footer>
+
+  <!-- FORGOT PASSWORD MODAL (Accessible Institutional Help) -->
+  <div id="modal-forgot-password" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+    <div class="bg-surface-container-lowest rounded-xl border border-slate-200 shadow-xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex items-start justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-[18px]">key</span>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-on-surface">Password Recovery Assistance</h3>
+            <p class="text-[11px] text-on-surface-variant">Observatory Access Protocols</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-modal" class="text-outline hover:text-on-surface p-1 rounded-md focus:outline-none">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="text-xs text-on-surface-variant space-y-2.5 leading-relaxed">
+        <p>
+          Because this is an <strong>academic prototype observatory</strong>, user accounts are maintained in a secure local database.
+        </p>
+        <div class="p-3 rounded-lg bg-surface-container-low border border-slate-200 text-xs space-y-1">
+          <div class="font-semibold text-primary">Active Prototype Credentials:</div>
+          <div class="font-mono text-[11px]">Username: <strong>admin</strong></div>
+          <div class="font-mono text-[11px]">Password: <strong>admin123</strong></div>
+          <div class="font-mono text-[11px] text-outline mt-1">(Alternate: analyst / analyst123)</div>
+        </div>
+        <p class="text-[11px]">
+          For enterprise SSO or research credentials resets, contact the observatory administrator: 
+          <a href="mailto:admin@in-coast.gov.in" class="text-primary underline">admin@in-coast.gov.in</a>.
+        </p>
+      </div>
+
+      <div class="pt-2">
+        <button type="button" id="btn-modal-use-demo" class="w-full py-2 px-4 rounded-lg bg-primary text-on-primary font-medium text-xs hover:bg-primary-container transition-colors">
+          Populate Demo Credentials
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLIENT-SIDE AUTHENTICATION LOGIC -->
+  <script>
+    (function() {
+      const loginForm = document.getElementById('login-form');
+      const inputUsername = document.getElementById('input-username');
+      const inputPassword = document.getElementById('input-password');
+      const togglePasswordBtn = document.getElementById('toggle-password');
+      const iconTogglePassword = document.getElementById('icon-toggle-password');
+      const rememberCheckbox = document.getElementById('checkbox-remember');
+      const submitBtn = document.getElementById('btn-submit-login');
+      const submitSpinner = document.getElementById('spinner-login');
+      const submitLabel = document.getElementById('label-submit-login');
+      const submitArrow = document.getElementById('arrow-submit-login');
+      const errorAlert = document.getElementById('login-error-alert');
+      const errorMessage = document.getElementById('login-error-message');
+      const successAlert = document.getElementById('login-success-alert');
+      const quickFillBtn = document.getElementById('btn-quick-fill');
+      const forgotPasswordBtn = document.getElementById('btn-forgot-password');
+      const modalForgotPassword = document.getElementById('modal-forgot-password');
+      const closeModalBtn = document.getElementById('btn-close-modal');
+      const modalUseDemoBtn = document.getElementById('btn-modal-use-demo');
+
+      // 1. Check if already authenticated on initial page load
+      async function checkCurrentSession() {
+        try {
+          if (window.location.protocol === 'file:') return;
+          const res = await fetch('/api/auth/check');
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.authenticated) {
+              // Already authenticated, navigate directly to dashboard
+              window.location.href = '/#overview';
+            }
+          }
+        } catch (e) {
+          // If server is not running or offline, keep login page ready
+        }
+      }
+      checkCurrentSession();
+
+      // 2. Restore Remembered Username from localStorage
+      try {
+        const remembered = localStorage.getItem('in_coast_remembered_username');
+        if (remembered && inputUsername) {
+          inputUsername.value = remembered;
+          if (rememberCheckbox) rememberCheckbox.checked = true;
+          if (inputPassword) inputPassword.focus();
+        }
+      } catch (e) {}
+
+      // 3. Password Show/Hide Toggle
+      if (togglePasswordBtn && inputPassword && iconTogglePassword) {
+        togglePasswordBtn.addEventListener('click', function() {
+          const isPassword = inputPassword.getAttribute('type') === 'password';
+          inputPassword.setAttribute('type', isPassword ? 'text' : 'password');
+          iconTogglePassword.textContent = isPassword ? 'visibility_off' : 'visibility';
+        });
+      }
+
+      // 4. Quick Fill Demo Credentials
+      function fillDemoCredentials() {
+        if (inputUsername) inputUsername.value = 'admin';
+        if (inputPassword) inputPassword.value = 'admin123';
+        if (errorAlert) errorAlert.classList.add('hidden');
+        if (inputPassword) inputPassword.focus();
+      }
+      if (quickFillBtn) quickFillBtn.addEventListener('click', fillDemoCredentials);
+      if (modalUseDemoBtn) {
+        modalUseDemoBtn.addEventListener('click', function() {
+          fillDemoCredentials();
+          if (modalForgotPassword) modalForgotPassword.classList.add('hidden');
+        });
+      }
+
+      // 5. Forgot Password Modal handlers
+      if (forgotPasswordBtn && modalForgotPassword) {
+        forgotPasswordBtn.addEventListener('click', function() {
+          modalForgotPassword.classList.remove('hidden');
+        });
+      }
+      if (closeModalBtn && modalForgotPassword) {
+        closeModalBtn.addEventListener('click', function() {
+          modalForgotPassword.classList.add('hidden');
+        });
+      }
+      if (modalForgotPassword) {
+        modalForgotPassword.addEventListener('click', function(e) {
+          if (e.target === modalForgotPassword) {
+            modalForgotPassword.classList.add('hidden');
+          }
+        });
+      }
+
+      // 6. Form Submission & Authentication Flow
+      if (loginForm) {
+        loginForm.addEventListener('submit', async function(e) {
+          e.preventDefault();
+
+          const username = (inputUsername.value || '').trim();
+          const password = (inputPassword.value || '').trim();
+          const remember = rememberCheckbox ? rememberCheckbox.checked : false;
+
+          // Clear previous errors
+          if (errorAlert) errorAlert.classList.add('hidden');
+
+          if (!username || !password) {
+            showError('Please enter both email/username and password.');
+            return;
+          }
+
+          // Set Loading State
+          setLoading(true);
+
+          try {
+            let apiUrl = (window.location.protocol === 'file:') ? 'http://localhost:3000/api/auth/login' : '/api/auth/login';
+            
+            let response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                username: username,
+                password: password,
+                rememberMe: remember
+              })
+            });
+
+            // Graceful fallback for older server endpoints if /api/auth/login returns 404
+            if (response.status === 404) {
+              const fallbackUrl = (window.location.protocol === 'file:') ? 'http://localhost:3000/api/login' : '/api/login';
+              response = await fetch(fallbackUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password, rememberMe: remember })
+              });
+            }
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+              // Store remembered username if selected
+              try {
+                if (remember) {
+                  localStorage.setItem('in_coast_remembered_username', username);
+                } else {
+                  localStorage.removeItem('in_coast_remembered_username');
+                }
+                // Store auth token in localStorage as backup for non-cookie scenarios
+                if (data.token) {
+                  localStorage.setItem('in_coast_auth_token', data.token);
+                }
+                if (data.user) {
+                  localStorage.setItem('in_coast_user_profile', JSON.stringify(data.user));
+                }
+              } catch (e) {}
+
+              // Show success feedback
+              if (successAlert) successAlert.classList.remove('hidden');
+
+              // Seamless redirect to dashboard #overview
+              setTimeout(function() {
+                const targetUrl = (window.location.protocol === 'file:') 
+                  ? 'http://localhost:3000/#overview' 
+                  : '/#overview';
+                window.location.href = targetUrl;
+              }, 400);
+
+            } else {
+              // Login failed: show inline error message without reloading
+              const err = data.error || 'Invalid credentials. For demo access, use admin / admin123';
+              showError(err);
+              setLoading(false);
+            }
+          } catch (err) {
+            console.error('Login network error:', err);
+            showError('Could not connect to authentication service. Please ensure the backend server is running (node server.js).');
+            setLoading(false);
+          }
+        });
+      }
+
+      function showError(msg) {
+        if (errorMessage) errorMessage.textContent = msg;
+        if (errorAlert) {
+          errorAlert.classList.remove('hidden');
+          errorAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+
+      function setLoading(isLoading) {
+        if (submitBtn) submitBtn.disabled = isLoading;
+        if (submitSpinner) {
+          if (isLoading) submitSpinner.classList.remove('hidden');
+          else submitSpinner.classList.add('hidden');
+        }
+        if (submitLabel) {
+          submitLabel.textContent = isLoading ? 'Authenticating...' : 'Sign In';
+        }
+        if (submitArrow) {
+          if (isLoading) submitArrow.classList.add('hidden');
+          else submitArrow.classList.remove('hidden');
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

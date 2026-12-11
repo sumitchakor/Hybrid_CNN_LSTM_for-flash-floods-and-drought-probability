@@ -1,0 +1,31 @@
+{
+  "name": "hybrid-cnn",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node backend/server.js",
+    "test": "npm --prefix backend test && node test_climate_ai_connection.js && node test_auth_and_login.js && node test_dom_validation.js && node test_frontend_prediction_migration.js && node test_handoff_readiness.js",
+    "start:all": "node scripts/start-all.js",
+    "ml:setup": "node scripts/ml.js setup",
+    "ml:train": "node scripts/ml.js train",
+    "ml:train:real": "node scripts/ml.js train --mode real",
+    "ml:serve": "node scripts/ml.js serve",
+    "test:ml": "node scripts/ml.js test",
+    "test:all": "npm test && node scripts/ml.js test && node scripts/e2e-live.js",
+    "test:e2e": "node scripts/e2e-live.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.3",
+    "express": "^5.2.1",
+    "mongodb": "^7.6.0"
+  },
+  "devDependencies": {
+    "jsdom": "^29.1.1"
+  }
+}
