@@ -32,7 +32,9 @@ IN-COAST GIS aims to give an early, probabilistic signal of wet and dry extremes
 - **CHIRPS v3.0 monthly precipitation** (Climate Hazards Center, UCSB). Quasi-global 0.05° rainfall estimates, 2001 to present: `https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/global/tifs/`
 - **NOAA CPC Oceanic Niño Index (ONI).** The 3-month running Niño-3.4 SST anomaly: `https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt`
 - **State / UT boundaries.** `jbrobst_india.geojson` (36 features, property `ST_NM`), rasterised onto the model grid.
-- **Synthetic demo data (offline only).** A generated, ONI-coupled rainfall field with Indian-monsoon structure. Section 19 describes it. It exists so the project runs without internet access and is clearly labelled wherever it is used.
+The deployed model is trained on the **real CHIRPS and NOAA ONI records, January 2001 – October 2026 (310 months)**. The download is cached as one small 0.25° India file per month (~18 MB in total, not committed to Git).
+
+*An offline synthetic-data mode (`--mode synthetic`) exists only for automated tests and environments without internet; it is not used by the deployed model.*
 
 ## 5. Data Preprocessing
 
@@ -77,6 +79,8 @@ SPI-3 forecast for 36 states × leads 1, 2, 3
   - Adam optimiser (learning rate 1e-3), MSE loss, batch size 16.
   - Early stopping with patience 15, and learning-rate reduction on plateau.
   - L2 regularisation and dropout.
+  - Model size: 145,068 trainable weights.
+- **Deployed run (real data).** Training period January 2001 – October 2020, then 36 validation and 36 test months; early stopping ended training after 34 epochs. Validation RMSE gives σ between 0.92 and 1.75 SPI units, depending on state and lead.
 
 ## 7. Experiments
 
@@ -93,8 +97,9 @@ SPI-3 forecast for 36 states × leads 1, 2, 3
 **Integration phase (`ml_service/`, all 36 states):**
 
 8. An end-to-end trained CNN encoder with an LSTM head.
-9. Adding a linear persistence skip path, so the CNN-LSTM learns the residual. This raised lead-1 MSESS on the demo data from +0.06 to +0.42.
-10. Held-out comparison against persistence, ONI ridge and climatology.
+9. Adding a linear persistence skip path, so the CNN-LSTM learns the residual. In development tests this was the single largest gain in next-month skill.
+10. Training on the full 2001–2026 CHIRPS record for all 36 states, with a guard that refuses to train on an incomplete download.
+11. Held-out comparison against persistence, ONI ridge and climatology on the last 36 months.
 
 ## 8. Final Model Selection
 
@@ -102,9 +107,9 @@ SPI-3 forecast for 36 states × leads 1, 2, 3
 - **Deployed model.** The persistence-aware hybrid CNN-LSTM was chosen for the live system for four reasons:
   - it forecasts all 36 states jointly from the full rainfall map;
   - it produces calibrated probabilities;
-  - it beat every baseline at leads 2 and 3 on the held-out demo test set;
+  - it beats climatology for the next month on held-out real data (MSESS +0.185);
   - it keeps the CNN-LSTM architecture the project is built on.
-- **Caveat.** The persistence baseline remains stronger at lead 1 on the demo data. The training script prints and saves all baselines every time (`ml_service/artifacts/metrics.csv`), so the choice can be re-checked after training on real data.
+- **Caveat.** Beyond one month its skill falls below climatology, so the dashboard's headline flood and drought percentages use the next-month forecast. The training script saves the scores of every baseline on the same test months in `ml_service/artifacts/metrics.csv`, shown on the dashboard's Model & Data page.
 
 ## 9. Final Results
 
@@ -121,15 +126,25 @@ SPI-3 forecast for 36 states × leads 1, 2, 3
 
 During the monsoon (windows ending in August or September), the ONI ridge reached an MSESS of 0.158, 0.082 and 0.081 at leads 1–3.
 
-### Deployed Hybrid CNN-LSTM – Held-Out Test (last 36 months, shipped demo weights)
+### Deployed Hybrid CNN-LSTM – Real CHIRPS + ONI, All 36 States
 
-| Lead | CNN-LSTM (all states) | CNN-LSTM (coastal) | Persistence (all) | ONI ridge (all) |
-|---|---:|---:|---:|---:|
-| +1 month | 0.420 | 0.568 | **0.595** | 0.480 |
-| +2 months | **0.013** | **0.207** | −0.027 | −0.145 |
-| +3 months | **−0.163** | **0.040** | −0.592 | −0.389 |
+| Item | Value |
+|---|---|
+| Data | CHIRPS v3 monthly + NOAA ONI, Jan 2001 – Oct 2026 (310 months) |
+| Training / validation / test | to Oct 2020 / next 36 months / last 36 months |
+| Epochs (early stopping) | 34 |
+| SPI-3 fits | 432 of 432 state-months fitted |
+| Predictive σ (validation RMSE) | 0.92 – 1.75 |
 
-**Note:** The weights shipped in `ml_service/artifacts/` were trained on **synthetic** rainfall, because the build environment had no internet access. Their scores show that the pipeline works; they are **not** a measure of real-world skill. Run `npm run ml:train:real` to retrain on CHIRPS and NOAA ONI before quoting results. The dashboard badge reads **"CNN-LSTM live (demo weights)"** until you do.
+Held-out test skill (MSESS vs climatology; above 0 = better than always forecasting "normal"):
+
+| Forecast horizon | Hybrid CNN-LSTM (all states) | Interpretation |
+|---|---:|---|
+| +1 month | **+0.185** | about 18% lower error than climatology |
+| +2 months | −0.094 | slightly below climatology |
+| +3 months | −0.123 | slightly below climatology |
+
+**Note:** Coastal-state scores and the persistence and ONI-ridge baselines on the same test months are in `ml_service/artifacts/metrics.csv` and on the dashboard's **Model & Data** page. The research results above (west-coast region only) and the deployed results (all 36 states) use different targets and test windows, so they should not be compared directly.
 
 ## 10. System Architecture
 
@@ -167,7 +182,7 @@ The backend (`backend/`) is a modular Express 5 application:
 - `config/db.js` handles MongoDB. Without a URI, the backend runs in **decoupled in-memory mode**.
 - Source code, model files and `.env` are blocked from static serving.
 
-**ML service (`ml_service/ml_service/`):** `config.py`, `geo.py` (grid + state masks), `data_sources.py` (ONI, CHIRPS, synthetic), `features.py` (z-scores, SPI, samples), `model.py`, `train.py`, `predictor.py` (thread-safe live forecaster), `server.py` (FastAPI).
+**ML service (`ml_service/ml_service/`):** `config.py`, `geo.py` (grid + state masks), `data_sources.py` (ONI and CHIRPS download, GeoTIFF reader, offline test generator), `features.py` (z-scores, SPI, samples), `model.py`, `train.py`, `predictor.py` (thread-safe live forecaster), `server.py` (FastAPI).
 
 ## 12. REST API
 
@@ -183,6 +198,7 @@ Express backend (`http://localhost:3000`). All prediction routes require login:
 | POST | `/api/predictions` | Store a prediction manually (admin / analyst, needs MongoDB) |
 | GET | `/api/history/{state}?months=60` | Monthly CHIRPS rainfall, monthly normal, SPI-3, ONI and the lead-1/2/3 forecast (drives the dashboard charts) |
 | GET | `/api/predictions/model/status` | Is the model reachable, its training mode, and the data month |
+| GET | `/api/predictions/model/info` | Training metadata and held-out skill scores (drives the Model & Data page) |
 | POST | `/api/predictions/model/refresh` | Pull the newest ONI / CHIRPS data and re-forecast (admin / analyst) |
 | POST | `/api/chat` | Gemini Climate Risk Assistant |
 
@@ -235,7 +251,7 @@ The MongoDB database (`in_coast_gis`) holds three collections:
 - Overview map with **Overview / Flood / Drought / Combined** layers, shaded from the live model probabilities.
 - State panel with flood and drought probability, risk badges, telemetry, and a model summary that includes the lead-1/2/3 SPI-3 forecasts.
 - A data-source badge with three states:
-  - **CNN-LSTM live** (or *demo weights*),
+  - **CNN-LSTM live model**,
   - **Backend / MongoDB**,
   - **Local fallback**.
 - Coastal risk ranking table, rebuilt from live data.
@@ -244,7 +260,8 @@ The MongoDB database (`in_coast_gis`) holds three collections:
   - SPI-3 history with the CNN-LSTM 3-month forecast and ±1σ band (Drought Analysis);
   - ONI history and a per-lead wet/dry probability panel (Climate Trends).
 - KPI cards built from the same live data: 3-month rainfall (% of normal), observed SPI-3 category, rainfall deficit, and a 12-month dry/wet strip; teleconnection cards show how long the current ENSO phase has lasted and the ONI ↔ SPI-3 correlation for the selected state.
-- Variables with no connected data source (satellite soil moisture, NDVI, temperature, runoff, SOI, IOD) were removed from these pages.
+- **Model & Data** page with the real pipeline, data sources, training metadata and a held-out results table (CNN-LSTM vs persistence, ONI ridge and climatology), all read from the live model.
+- Variables with no connected data source (satellite soil moisture, NDVI, temperature, runoff, SOI, IOD) were removed from the analysis pages.
 - Climate Risk Assistant chat, which receives the selected state's live values.
 - `login.html` provides session-based sign-in with demo quick-fill.
 
@@ -267,8 +284,9 @@ Hybrid CNN/
 │
 ├── ml_service/                  # Python CNN-LSTM service
 │   ├── ml_service/              # config, geo, data_sources, features, model, train, predictor, server
-│   ├── artifacts/               # model.keras, norm.npz, meta.json, metrics.csv (demo weights)
-│   ├── tests/test_ml_service.py # 13 pytest tests
+│   ├── artifacts/               # model.keras, norm.npz, meta.json, metrics.csv (trained on real CHIRPS + ONI, 2001–2026)
+│   ├── diagnose.py              # prints a data and model health report
+│   ├── tests/test_ml_service.py # 15 pytest tests
 │   └── requirements.txt
 │
 ├── oni_modelling-main/          # research notebooks, outputs and PBL reports
@@ -340,15 +358,22 @@ pip install -r requirements.txt
 
 Copy `backend/.env.example` to `backend/.env` and fill in `GEMINI_API_KEY` and, optionally, `MONGODB_URI`. The defaults `ML_SERVICE_URL=http://127.0.0.1:8000` and `PREDICTION_SOURCE=auto` already connect the backend to the model.
 
-### Step 2: (Optional) Train on Real Data
+### Step 2: (Optional) Retrain on the Latest Data
 
-Demo weights are already included. To train on observed data:
+The real-data model (2001 – October 2026) is already included in `ml_service/artifacts/`, so this step is only needed to retrain, for example after new CHIRPS months are published:
 
 ```bash
 npm run ml:train:real
 ```
 
-The first run downloads CHIRPS v3 for every month from 2001 (several GB) and keeps only a small India extract. If you already have the notebook's clipped GeoTIFFs, import them instead of downloading:
+The first run on a new machine downloads CHIRPS v3 for every month from 2001 (several GB of internet data) and keeps only a small India extract (~18 MB). Later runs download only new months. If a download stops on a network error, run the same command again: it resumes, and training refuses to start until the record is complete. To check the data and model afterwards:
+
+```bash
+cd ml_service
+.venv\Scripts\python diagnose.py      # Windows (Linux/macOS: .venv/bin/python diagnose.py)
+```
+
+If you already have the notebook's clipped GeoTIFFs, import them instead of downloading:
 
 ```bash
 npm run ml:train -- --mode real --chirps-tif-dir ../oni_modelling-main/data/india_clean
@@ -373,8 +398,8 @@ npm start             # terminal 2 – backend + dashboard
 
 ```bash
 npm test              # 16 Node/frontend suites (incl. live-model integration)
-npm run test:ml       # 13 Python tests (geometry, SPI, CHIRPS reader, model, API, training, real-mode path)
-npm run test:e2e      # full stack: real model → backend → dashboard JS
+npm run test:ml       # 15 Python tests (geometry, SPI, CHIRPS reader, model, API, training, incomplete-download guard)
+npm run test:e2e      # 33 end-to-end checks: trained model → backend → dashboard JS
 npm run test:all      # all of the above
 ```
 
@@ -384,16 +409,13 @@ npm run test:all      # all of the above
 - Monthly rainfall accumulations follow a gamma distribution for each state and calendar month.
 - ENSO affects Indian rainfall with a lag of 1–2 months, and the lagged relationship is stable enough to learn from 2001 onwards.
 - Forecast errors are Gaussian with the spread seen on the validation period.
-- **Synthetic demo data** imposes the following structure, so the demo model's apparent skill comes partly from the generator itself:
-  - monsoon seasonality, with Western-Ghats, north-east and Coromandel maxima and Thar / Ladakh minima;
-  - an El Niño rainfall deficit in June–September and a slight excess on the Coromandel coast in October–December;
-  - spatially correlated persistence.
+- CHIRPS (satellite estimates blended with rain gauges) is an adequate representation of state-average monthly rainfall over India.
 
 ## 20. Limitations
 
-- The bundled weights are trained on synthetic data. Real-world skill is only known after `--mode real` training. The research notebook found that real seasonal skill is modest, and that a simple ONI ridge was hard to beat.
+- Skill is useful for the next month (MSESS +0.185) but falls below climatology at 2–3 months ahead. The research notebook also found that real seasonal skill is modest and that a simple ONI ridge was hard to beat.
 - CHIRPS is published monthly with a lag of a few weeks. "Real time" therefore means the dashboard always shows the newest model output, recomputed as soon as new ONI or rainfall data arrive, not live rainfall.
-- Soil moisture, temperature, NDVI, runoff and elevation in the state panel come from the dashboard's built-in registry, not from the model. Only rainfall and the probabilities are model-driven.
+- The state descriptions and the "View Environmental Telemetry" drawer on the Overview page are static reference text from the dashboard's built-in registry. Probabilities, SPI-3, rainfall, ONI and all charts are model- or data-driven.
 - Small states and UTs are represented by one or two 0.25° cells, which makes their forecasts noisy.
 - The predictive uncertainty is a single σ per state and lead. It does not change with season or ENSO phase.
 
@@ -409,7 +431,7 @@ npm run test:all      # all of the above
 
 - `docs/BACKEND_FRONTEND_HANDOFF.md` is the backend and frontend integration guide.
 - `oni_modelling-main/reports/` holds the PBL project report and the one-page summary.
-- `oni_modelling-main/*.ipynb` are the research notebooks: a synthetic pipeline and the full CHIRPS + ONI run.
+- `oni_modelling-main/*.ipynb` are the research notebooks: an early pipeline test (`phase1_pipeline.ipynb`) and the full CHIRPS + ONI experiment run.
 - `ml_service/artifacts/meta.json` and `metrics.csv` hold the metadata and held-out scores of the currently deployed model.
 
 ## 23. License
